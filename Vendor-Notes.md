@@ -1,0 +1,159 @@
+# Vendor notes
+
+How to switch SunSpec Modbus on per brand, and what to type into the
+setup form. Two kinds of entries are mixed here:
+
+- **Confirmed** means someone ran this integration against the device
+  and reported back, usually in an issue. [Hardware
+  reports](Hardware-Reports) has the details.
+- Everything else is taken from vendor documentation and community
+  threads about SunSpec in general. It is a starting point, not a
+  promise.
+
+If your device needed something different, say so in an
+[issue](https://github.com/hilman2/ha-sunspec2/issues) and this page
+gets corrected.
+
+## Before you start
+
+Most inverters ship with Modbus TCP **off**. Switch it on in the
+inverter's own web interface or installer app first. Nothing in this
+integration can do that for you.
+
+The setup form asks for three things: host, port and unit ID. Port is
+502 unless a vendor says otherwise below. Unit IDs to try when the
+manual is silent: 1, then 126, 71, 2, 247.
+
+## KACO
+
+Confirmed on Powador and blueplanet.
+
+- **Powador TL3** with the Ethernet interface: Modbus TCP in the web
+  interface. Port 502, unit ID 1. Publishes blocks 1, 103 and 160 and
+  nothing else, so the write beta shows no entities on it. This is the
+  device the integration was developed against.
+- **blueplanet TL3 and NX3**: port 502, unit ID 1. A blueplanet 9.0 TL3
+  has block 123, a bp 20.0 NX3 M2 has 123 and 704. **Writes need write
+  access enabled in the KACO app.** The export limit on these lapses
+  after the revert time, see the section on the revert timer in
+  [Battery and export control](https://github.com/hilman2/ha-sunspec2/blob/main/docs/write-controls.md#the-revert-timer-and-how-not-to-get-caught-by-it).
+- **NH3 hybrid**: whether it publishes the storage block 124 is not
+  established. If you have one, `detected_models` from your
+  diagnostics download would settle it.
+
+## Fronius
+
+Confirmed on Symo GEN24.
+
+- **Symo, Primo, Galvo with Datamanager 2.0**: web interface ->
+  *Settings -> Modbus*. Set *Data export via Modbus* to **tcp**, and
+  *SunSpec Model Type* to **int + SF**. Port 502. The inverter answers
+  at unit ID **1**, a Fronius Smart Meter attached to it at unit ID
+  **240**. Add the meter as a second config entry with the same host.
+- **GEN24, Tauro, Verto**: *Communication -> Modbus*, switch *Slave as
+  Modbus TCP* on, same model type choice. Port 502. Inverter at unit ID
+  **1**, meter at unit ID **200**.
+- For writes, the same menu has a control setting (*Inverter control
+  via Modbus* on the Datamanager). It has to be on, and if control is
+  restricted to an IP address, that address has to be your Home
+  Assistant host.
+- A GEN24 publishes 123, and 124 only while a battery is connected. It
+  does not publish 704.
+- On block 123 a GEN24 keeps running on the old percentage after the
+  limit value changes, until the enable flag is written again. The
+  `sunspec2.set_export_limit` action writes both, so use it rather
+  than the Number entity when you change the limit while it is on.
+- The lifetime energy counter moves only every few minutes. The
+  integration knows, so the resulting jumps are not filtered out.
+
+## SolarEdge
+
+Confirmed connecting, port from a report.
+
+- SetApp: *Site Communication -> Modbus TCP -> Enable*. Older
+  inverters with a display: *Communication -> LAN Conf -> Modbus TCP*.
+- Port **1502** by default, not 502. Unit ID **1**. In a leader and
+  follower setup the followers answer at 2, 3 and so on on the
+  leader's IP; add one config entry per unit ID.
+- A SolarEdge meter shows up as a meter block on the same unit ID.
+- SolarEdge keeps its battery data in vendor registers outside SunSpec,
+  so no battery block appears.
+- SolarEdge accepts exactly one Modbus TCP connection. Anything else
+  that reads the inverter has to go through a proxy, see [Sharing the
+  inverter with other programs](Sharing-the-Inverter-with-Other-Programs).
+
+## SMA
+
+- **Sunny Boy, Sunny Tripower with Speedwire or Webconnect**: in the
+  device's web interface, *Device parameters -> External communication
+  -> Modbus -> TCP server* set to *Yes*. Port 502. SunSpec answers at
+  unit ID **126**. Unit ID 3 is SMA's own register map, which this
+  integration does not read.
+- Older firmware needs the SunSpec Modbus profile enabled explicitly.
+  SMA calls it the *Speedwire Modbus profile*.
+- **Sunny Tripower X, Core2**: publish the DER family (701, 704, 714
+  and relatives) rather than block 103. Tick 701 if it is not
+  preselected. They have no operating state point, so switch on
+  **Inverter powers down when idle** to keep the night-time
+  disconnect out of the Repairs panel.
+
+## Kostal
+
+Confirmed on PIKO CI.
+
+- **Plenticore, Piko IQ**: *Settings -> Modbus / SunSpec (TCP)*,
+  activate. Port **1502**, unit ID **71**. Set the byte order to
+  **big-endian**; SunSpec requires it and some firmware defaults to
+  little-endian, which produces nonsense values.
+- **PIKO CI**: works. It powers its communication board down at night,
+  which the integration recognises since v0.28.0.
+
+## Sungrow
+
+- SG and SH series with the LAN port or the WiNet-S dongle: port 502,
+  unit ID 1. On recent WiNet-S firmware Modbus TCP is off by default
+  and has to be enabled in the dongle's web interface.
+- How much of the SunSpec chain a given Sungrow publishes varies by
+  series. No report in this tracker yet.
+
+## GoodWe
+
+- ET, EH, BT, BH and DT series with a LAN or WiFi kit: port 502.
+  GoodWe's own register map answers at unit ID 247; whether the
+  SunSpec chain is at the same ID is not confirmed here. Try 1 and 247.
+- No report in this tracker yet.
+
+## ABB, FIMER, Power-One
+
+- UNO-DM and TRIO with the integrated WLAN board, and older Aurora
+  inverters behind a VSN300 logger: SunSpec on port 502. The inverter
+  usually answers at unit ID **2**, which is the Modbus address shown
+  in the board's web interface.
+- No report in this tracker yet.
+
+## Delta
+
+- Solivia and RPI with Modbus TCP: port 502, unit ID 1. No report in
+  this tracker yet.
+
+## Not SunSpec
+
+These brands speak Modbus TCP, but with their own register maps. This
+integration cannot read them, and the setup ends in *Device does not
+speak SunSpec*.
+
+- **Huawei SUN2000**: use the
+  [huawei_solar](https://github.com/wlcrs/huawei_solar) integration
+- **Growatt**, **Deye / Sunsynk**, **SolaX**, **Solis**: vendor maps
+- **Victron** GX devices: their own Modbus TCP map
+- **Tesla Powerwall**: no Modbus at all
+
+## RS-485 instead of Ethernet
+
+Many inverters have an RS-485 port with the same SunSpec chain on it.
+The integration speaks Modbus RTU through a USB adapter (`/dev/ttyUSB0`
+on Linux, `COM3` on Windows). Typical settings are 9600 or 19200 baud,
+8 data bits, parity none or even, one stop bit. The unit ID is set on
+the inverter's display or in its app. One adapter serves one bus, and
+several inverters on one bus are one config entry per unit ID with
+the same serial port.
