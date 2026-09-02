@@ -2,7 +2,7 @@
 
 Automations that cap what the inverter produces, from a fixed
 percentage to a control loop that holds the grid connection at zero.
-All of them use the write controls, which are a beta and off by
+All of them use the export controls, which are a beta and off by
 default. Read
 [Battery and export control](https://github.com/hilman2/ha-sunspec2/blob/main/docs/write-controls.md)
 first; it lists the entities, explains the revert timer, and says
@@ -115,9 +115,14 @@ actions:
 ```
 
 Why the action rather than the Number entity: the action writes the
-percentage and the enable flag in one operation. On a Fronius GEN24 a
-new percentage only takes effect once the enable flag is written
-again, and the Number entity alone never touches it.
+percentage and the enable flag in one operation. On a Fronius the new
+value only takes effect once the enable flag goes from off to on
+again, and the Number entity alone never touches it. The integration
+option *Re-apply the export limit and power factor by switching them
+off and on when their value changes* does that cycle for every write,
+including through the Number entity; it defaults on for the
+Symo/Symo Hybrid generation and off for GEN24, see [Vendor
+notes](Vendor-Notes#fronius).
 
 ## Recipe 2: curtail at negative prices
 

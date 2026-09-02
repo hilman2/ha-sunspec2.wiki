@@ -33,7 +33,7 @@ Three lists that together explain why a block is or is not being read:
 | Key | Meaning |
 |---|---|
 | `option_model_filter` | The blocks ticked in the options |
-| `write_model_filter` | The control blocks (123, 124, 704) added automatically while the write beta is on |
+| `write_model_filter` | The control blocks added automatically: 124 whenever the inverter has a battery, 123 and 704 while the export beta is on |
 | `polled_models` | What is actually read each cycle: the union of the two above, intersected with `detected_models` |
 
 ## `scanned_models`

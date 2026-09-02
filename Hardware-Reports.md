@@ -1,9 +1,14 @@
 # Hardware reports
 
 Devices this integration has been run against, as reported in the
-issue tracker. The write column is what matters most: the write
+issue tracker. The write column is what matters most: the export
 controls are a beta because too few people have confirmed them on real
-hardware, and every row here moves that along.
+hardware, the battery controls need no flag but are just as
+unconfirmed, and every row here moves that along. Fronius, SolarEdge
+and SMA now have their own vendor profiles built from community
+sources rather than project hardware; their own "Reporting back"
+sections in [docs/](https://github.com/hilman2/ha-sunspec2/tree/main/docs)
+are the place for those.
 
 | Device | Firmware | Blocks seen | Reads | Writes | Source |
 |---|---|---|---|---|---|
@@ -28,5 +33,9 @@ One [issue](https://github.com/hilman2/ha-sunspec2/issues) with:
    and what the inverter did. A measured power reading beats a
    read-back value, because block 123 reads back whatever was last
    written regardless of what the inverter is doing.
+4. On a Fronius, SolarEdge or SMA, the `vendor` field at the top of the
+   diagnostics download (`fronius`, `fronius_datamanager`, `solaredge`
+   or `sma`) says which profile applied, and `raw_blocks` shows the
+   vendor registers behind the entities you tested.
 
 Two clean write reports per block are what takes the BETA flag off.

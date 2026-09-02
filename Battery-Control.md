@@ -1,16 +1,50 @@
 # Battery control
 
 Automations for a battery behind a SunSpec inverter, using the block
-124 controls. They are part of the write beta and off by default, and
-**nobody has confirmed block 124 writes on real hardware yet** (as of
-September 2026). Everything below is written against the SunSpec
-specification. If you run it, the result belongs in
-[#17](https://github.com/hilman2/ha-sunspec2/issues/17), whichever way
+124 controls. These entities need no flag: they appear automatically
+for any inverter that reports a battery (`WChaMax` above zero). Only
+the export limit and grid connection controls, blocks 123 and 704,
+still sit behind **"Enable experimental export controls (BETA)"** in
+the options.
+
+That does not mean confirmed. The maintainer has no battery hardware,
+and as of September 2026 nobody has reported back on the generic block
+124 entities below either way. Everything on this page is written
+against the SunSpec specification. If you run it, the result belongs
+in [#17](https://github.com/hilman2/ha-sunspec2/issues/17) or
+[#32](https://github.com/hilman2/ha-sunspec2/issues/32), whichever way
 it went.
 
 [Battery and export control](https://github.com/hilman2/ha-sunspec2/blob/main/docs/write-controls.md)
 has the entity table with the register behind each one. Read its
 section on the revert timer; the battery rates have one too.
+
+## If your inverter is a Fronius or a SolarEdge
+
+Both get a native alternative to some of the recipes below, built from
+community register dumps and vendor manuals rather than confirmed on
+project hardware either, and both ask for reports of their own.
+
+A **Fronius GEN24, Verto, Tauro or Symo Hybrid** gets an 8-way
+*Battery mode* select (automatic, charge from grid, block discharging
+and more) with its setpoints in watts, and a *Scheduled discharge*
+that does what [Recipe 2](#recipe-2-spread-the-evening-charge-over-the-night)
+below builds by hand: give the battery's surplus back over a window
+you set, no automation required. See
+[docs/fronius.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/fronius.md)
+for GEN24/Verto/Tauro, or
+[docs/fronius-symo.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/fronius-symo.md#the-battery-modes-symo-hybrid)
+for the Symo Hybrid. The generic entities below still exist on a
+Fronius but ship disabled, since writing the same registers in percent
+from two places would let them disagree.
+
+A **SolarEdge** battery is steered through its own *Storage control
+mode* instead of block 124 at all, and it is switched on per inverter
+by SolarEdge support rather than always present. See
+[docs/solaredge.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/solaredge.md#steering-the-battery).
+
+Everyone else, **SMA's Sunny Boy Storage and Sunny Island included**,
+gets exactly the generic entities below.
 
 ## What the controls can and cannot do
 
@@ -36,6 +70,7 @@ inverter's own interface first.
 | `number.inverter_battery_max_charge_power` | `WChaMax` | The watts those percentages refer to |
 | `number.inverter_battery_rate_revert_time` | `InOutWRte_RvrtTms` | Seconds until the rates lapse |
 | `number.inverter_battery_minimum_reserve` | `MinRsvPct` | Charge to hold back, %. Starts disabled |
+| `switch.inverter_battery_grid_charging` | `ChaGriSet` | Whether the battery may charge from the grid at all, not just the roof. Only on devices that implement the point |
 | `sensor.battery_state_of_charge` | 802 `SoC`, or 124 `ChaState` | State of charge, % |
 | `sensor.battery_nameplate_energy_capacity` | 802 `WHRtg` | Capacity in Wh, where the device publishes it |
 
@@ -122,9 +157,18 @@ that sets the discharge rate back to 100.
 
 Whether the inverter actually pulls from the grid during the window is
 up to its own settings; many hybrids have a "charge from grid"
-permission that has to be on.
+permission that has to be on. Where the device has it, that is the
+`switch.inverter_battery_grid_charging` entity above (`ChaGriSet`);
+turn it on alongside the rates and off again with them.
 
 ## Recipe 2: spread the evening charge over the night
+
+**On a Fronius GEN24, Verto, Tauro or Symo Hybrid this is now built
+in.** *Scheduled discharge* does exactly this from three entities, no
+automation required: see
+[docs/fronius.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/fronius.md#giving-energy-back-over-night).
+What follows is for every other inverter, or for anyone who would
+rather keep the logic in Home Assistant.
 
 The scenario from [#57](https://github.com/hilman2/ha-sunspec2/issues/57):
 at 20:00 the battery is full, and instead of emptying it by midnight

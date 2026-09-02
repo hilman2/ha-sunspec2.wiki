@@ -5,9 +5,12 @@ something is wrong](https://github.com/hilman2/ha-sunspec2#when-something-is-wro
 covers the error cases; this list is for everything else.
 
 **Does the integration write to my inverter?**
-Not unless you tick *Enable experimental write controls (BETA)* in the
-options. Without it there is no write entity and the service action
-refuses to run. Polling is read-only.
+For the battery, yes, automatically, whenever the inverter reports one:
+block 124's charge and discharge rate entities need no flag. For the
+export limit, power factor and grid connection, not unless you tick
+*Enable experimental export controls (BETA)* in the options; without
+it there is no export entity and the `set_export_limit` action refuses
+to run.
 
 **My inverter has no sensors after setup, or only the MPPT ones.**
 Your device is in float mode and publishes block 111, 112 or 113,
@@ -57,9 +60,12 @@ self-consumption needs a control loop against a grid meter. [Zero
 export and export limiting](Zero-Export-and-Export-Limiting).
 
 **I changed the export limit and the inverter ignores the new value.**
-On a Fronius GEN24 the new value applies when the enable flag is
-written again. Use the `sunspec2.set_export_limit` action, which does
-both. [Vendor notes](Vendor-Notes#fronius).
+On a Fronius this is documented behaviour: a new value applies only
+once the enable flag goes from off to on again. Use the
+`sunspec2.set_export_limit` action, which does both in one write, or
+turn on the integration's *Re-apply the export limit and power factor
+by switching them off and on when their value changes* option and let
+it do the cycle. [Vendor notes](Vendor-Notes#fronius).
 
 **Why is lifetime energy a number in the millions?**
 SunSpec reports watt-hours. The README's [Energy

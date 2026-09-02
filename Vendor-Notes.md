@@ -30,8 +30,9 @@ Confirmed on Powador and blueplanet.
 
 - **Powador TL3** with the Ethernet interface: Modbus TCP in the web
   interface. Port 502, unit ID 1. Publishes blocks 1, 103 and 160 and
-  nothing else, so the write beta shows no entities on it. This is the
-  device the integration was developed against.
+  nothing else, so no write entities appear on it regardless of the
+  export beta. This is the device the integration was developed
+  against.
 - **blueplanet TL3 and NX3**: port 502, unit ID 1. A blueplanet 9.0 TL3
   has block 123, a bp 20.0 NX3 M2 has 123 and 704. **Writes need write
   access enabled in the KACO app.** The export limit on these lapses
@@ -43,54 +44,92 @@ Confirmed on Powador and blueplanet.
 
 ## Fronius
 
-Confirmed on Symo GEN24.
+Confirmed connecting on Symo GEN24. The battery, the modes and the web
+interface entities below are not: see
+[docs/fronius.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/fronius.md)
+(GEN24/Verto/Tauro) and
+[docs/fronius-symo.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/fronius-symo.md)
+(Symo/Primo/Eco/Galvo/Symo Hybrid) for the full reference and their own
+reports-wanted sections.
 
-- **Symo, Primo, Galvo with Datamanager 2.0**: web interface ->
-  *Settings -> Modbus*. Set *Data export via Modbus* to **tcp**, and
-  *SunSpec Model Type* to **int + SF**. Port 502. The inverter answers
-  at unit ID **1**, a Fronius Smart Meter attached to it at unit ID
-  **240**. Add the meter as a second config entry with the same host.
+- **Symo, Primo, Eco, Galvo with Datamanager 2.0, or a Symo Hybrid**:
+  web interface -> *Settings -> Modbus*. Set *Data output via Modbus*
+  to **tcp** (it ships as *rtu*), and *SunSpec Model Type* to
+  **int + SF** or **float**. Port 502. The inverter answers at unit ID
+  **1**, a Fronius Smart Meter attached to it at unit ID **240**. Add
+  the meter as a second config entry with the same host. Set *Night
+  Mode* to **on** or **auto** on the inverter's own display, or the
+  card goes down with the inverter every night and every connection
+  fails until sunrise.
 - **GEN24, Tauro, Verto**: *Communication -> Modbus*, switch *Slave as
   Modbus TCP* on, same model type choice. Port 502. Inverter at unit ID
   **1**, meter at unit ID **200**.
 - For writes, the same menu has a control setting (*Inverter control
-  via Modbus* on the Datamanager). It has to be on, and if control is
+  via Modbus* / *Allow control*). It has to be on, and if control is
   restricted to an IP address, that address has to be your Home
   Assistant host.
-- A GEN24 publishes 123, and 124 only while a battery is connected. It
-  does not publish 704.
-- On block 123 a GEN24 keeps running on the old percentage after the
-  limit value changes, until the enable flag is written again. The
-  `sunspec2.set_export_limit` action writes both, so use it rather
-  than the Number entity when you change the limit while it is on.
+- A GEN24 or Symo Hybrid publishes 124 only while a battery is
+  connected, with a native *Battery mode* and *Scheduled discharge* on
+  top, see [Battery control](Battery-Control#if-your-inverter-is-a-fronius-or-a-solaredge).
+  Neither generation publishes 704.
+- **A new export limit or power factor value needs the enable switch
+  off and on again**, which is documented behaviour on both
+  generations, not a quirk. The `sunspec2.set_export_limit` action
+  does the off/on cycle for the export limit in one write; the
+  integration option *Re-apply the export limit and power factor by
+  switching them off and on when their value changes* does it for
+  every write, on by default for Symo/Symo Hybrid and off by default
+  for GEN24.
 - The lifetime energy counter moves only every few minutes. The
   integration knows, so the resulting jumps are not filtered out.
 
 ## SolarEdge
 
-Confirmed connecting, port from a report.
+Confirmed connecting, port from a report. Nothing about the battery or
+the storage controls is: see
+[docs/solaredge.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/solaredge.md)
+for the full reference and its reports-wanted section.
 
-- SetApp: *Site Communication -> Modbus TCP -> Enable*. Older
-  inverters with a display: *Communication -> LAN Conf -> Modbus TCP*.
-- Port **1502** by default, not 502. Unit ID **1**. In a leader and
+- SetApp: *Site Communication -> Modbus TCP -> Enable*, and connect
+  within two minutes or the port closes again. Older inverters with a
+  display: *Communication -> LAN Conf -> Modbus TCP*.
+- Port **1502** on SetApp inverters, **502** on the older display ones,
+  unless the installer changed it. Unit ID **1**. In a leader and
   follower setup the followers answer at 2, 3 and so on on the
   leader's IP; add one config entry per unit ID.
 - A SolarEdge meter shows up as a meter block on the same unit ID.
-- SolarEdge keeps its battery data in vendor registers outside SunSpec,
-  so no battery block appears.
+- SolarEdge keeps its battery and every writable setting in its own
+  registers outside SunSpec, not block 124. Where SolarEdge support has
+  switched them on for the site, the integration adds a battery device
+  and a *Storage control mode* on the inverter's own device; where they
+  have not, neither appears, and there is no pattern to which
+  inverters have it.
 - SolarEdge accepts exactly one Modbus TCP connection. Anything else
   that reads the inverter has to go through a proxy, see [Sharing the
   inverter with other programs](Sharing-the-Inverter-with-Other-Programs).
 
 ## SMA
 
-- **Sunny Boy, Sunny Tripower with Speedwire or Webconnect**: in the
-  device's web interface, *Device parameters -> External communication
-  -> Modbus -> TCP server* set to *Yes*. Port 502. SunSpec answers at
-  unit ID **126**. Unit ID 3 is SMA's own register map, which this
-  integration does not read.
-- Older firmware needs the SunSpec Modbus profile enabled explicitly.
-  SMA calls it the *Speedwire Modbus profile*.
+Nothing here is confirmed on real hardware: see
+[docs/sma.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/sma.md)
+for the full reference and its reports-wanted section.
+
+- **Sunny Boy, Sunny Tripower with Speedwire or Webconnect (profile
+  -41/-40/Core1)**: installer login, *Device parameters -> External
+  communication -> Modbus -> TCP server* set to *Yes*. Port 502.
+  **Enter unit ID 126.** SunSpec answers on SMA's own unit ID plus 123,
+  and the factory unit ID is 3; the integration tries 126 on its own
+  when the one you entered fails, and tells you so.
+- **Tripower X, Smart Energy, Sunny Island X, Core2 (ennexOS)**:
+  installer login, *Configuration -> External communication -> Modbus
+  server*. Same unit ID handling.
+- Older Speedwire firmware needs the SunSpec Modbus profile enabled
+  explicitly, which SMA calls the *Speedwire Modbus profile*.
+- Unit ID 3, SMA's own register map, is not out of reach any more: the
+  integration reads operating status and, on a Sunny Boy Storage, Sunny
+  Island or Tripower Smart Energy, the battery from it, and can steer
+  that battery through an external power setpoint. See
+  [docs/sma.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/sma.md#steering-the-battery).
 - **Sunny Tripower X, Core2**: publish the DER family (701, 704, 714
   and relatives) rather than block 103. Tick 701 if it is not
   preselected. They have no operating state point, so switch on

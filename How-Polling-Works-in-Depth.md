@@ -80,8 +80,9 @@ the lock for a long time.
 5. **Read the nameplate once**, from block 120 (`WRtg`) or 121
    (`WMax`), for the plausibility filter's default ceiling.
 6. **Read every polled block.** The polled set is what you ticked,
-   plus the control blocks while the write beta is on, intersected
-   with what the device has.
+   plus block 124 whenever the inverter has a battery and blocks 123
+   and 704 while the export beta is on, intersected with what the
+   device has.
 7. **Close the session** only if this entry hands the slot back.
 
 On success the failure counters reset, the Repairs issues clear, the

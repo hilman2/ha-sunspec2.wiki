@@ -8,6 +8,7 @@
 - [Alerts and notifications](Alerts-and-Notifications)
 - [Dashboard cards](Dashboard-Cards)
 - [n8n workflows](n8n-Workflows)
+- [Node-RED workflows](Node-RED-Workflows)
 - [Sharing the inverter](Sharing-the-Inverter-with-Other-Programs)
 
 **Reference**

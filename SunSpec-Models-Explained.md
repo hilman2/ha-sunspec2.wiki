@@ -39,18 +39,20 @@ block when the device has it. Everything else you tick yourself.
 
 ### Controls
 
-These are never in the sensor list. While **Enable experimental write
-controls (BETA)** is on they are polled automatically and their
-writable points become Number, Switch and Select entities. Their other
-points stay read-only sensors.
+These are never in the sensor list; their writable points become
+Number, Switch and Select entities instead, and their other points
+stay read-only sensors. **Block 124 is polled and built whenever the
+inverter reports a battery**, no option to tick. Blocks 123 and 704
+need **Enable experimental export controls (BETA)** in the options.
 [Battery and export control](https://github.com/hilman2/ha-sunspec2/blob/main/docs/write-controls.md)
-lists the entities.
+lists the entities; Fronius, SolarEdge and SMA also add their own, see
+[Vendor notes](Vendor-Notes).
 
-| Block | Name | Holds |
-|---|---|---|
-| 123 | Immediate controls | Export limit in percent with its timers, power factor setpoint, grid connection |
-| 124 | Storage | Battery charge and discharge rate, control mode, reserve, and read-only: available energy `ChaState`, charge status, storage availability |
-| 704 | DER AC controls | The modern replacement for 123, with an absolute watt setpoint and a revert value. Used instead of 123 where both exist |
+| Block | Name | Holds | Gated by the export beta |
+|---|---|---|---|
+| 123 | Immediate controls | Export limit in percent with its timers, power factor setpoint, grid connection | yes |
+| 124 | Storage | Battery charge and discharge rate, control mode, reserve, and read-only: available energy `ChaState`, charge status, storage availability | no |
+| 704 | DER AC controls | The modern replacement for 123, with an absolute watt setpoint and a revert value. Used instead of 123 where both exist | yes |
 
 ### Meters
 

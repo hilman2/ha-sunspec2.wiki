@@ -32,6 +32,8 @@ Copy-and-adapt material. Every page starts with the entities it needs.
   integration exposes
 - [n8n workflows](n8n-Workflows): the same controls driven from n8n,
   and events pushed from Home Assistant into n8n
+- [Node-RED workflows](Node-RED-Workflows): the same controls from
+  Node-RED, and inverter events read straight off the websocket
 - [Sharing the inverter with other programs](Sharing-the-Inverter-with-Other-Programs):
   a Modbus proxy in front of a single-slot inverter
 
