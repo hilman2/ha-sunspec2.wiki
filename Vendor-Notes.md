@@ -70,7 +70,7 @@ reports-wanted sections.
   Assistant host.
 - A GEN24 or Symo Hybrid publishes 124 only while a battery is
   connected, with a native *Battery mode* and *Scheduled discharge* on
-  top, see [Battery control](Battery-Control#if-your-inverter-is-a-fronius-or-a-solaredge).
+  top, see [Battery control](Battery-Control#if-your-inverter-is-a-fronius-a-solaredge-an-sma-or-a-kostal).
   Neither generation publishes 704.
 - **A new export limit or power factor value needs the enable switch
   off and on again**, which is documented behaviour on both
@@ -138,14 +138,40 @@ for the full reference and its reports-wanted section.
 
 ## Kostal
 
-Confirmed on PIKO CI.
+Confirmed connecting on PIKO CI. The PLENTICORE and PIKO IQ profile is
+built from Kostal's interface description rather than project
+hardware: see
+[docs/kostal.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/kostal.md)
+for the full reference and its reports-wanted section.
 
-- **Plenticore, Piko IQ**: *Settings -> Modbus / SunSpec (TCP)*,
-  activate. Port **1502**, unit ID **71**. Set the byte order to
-  **big-endian**; SunSpec requires it and some firmware defaults to
-  little-endian, which produces nonsense values.
-- **PIKO CI**: works. It powers its communication board down at night,
-  which the integration recognises since v0.28.0.
+- **PLENTICORE, PIKO IQ**: *Settings -> Modbus / SunSpec (TCP)*,
+  activate. Port **1502**, unit ID **71**.
+- **Leave the byte order at little-endian (CDAB)**, the setting the
+  inverter ships with and the one Kostal's own manual says to keep. It
+  applies to Kostal's float registers, and the battery, the house
+  consumption split and every control the integration adds are read
+  from those. A user who set it to big-endian on the advice that
+  "SunSpec needs it" gets nonsense out of all of them, and should set
+  it back.
+- The inverter publishes 1, 103, 113, 120, 123, 160, 203 and 802, so
+  it serves the three-phase inverter twice, as integers and as float.
+  The integration ticks 103 and leaves 113 alone; ticking both would
+  build every reading twice.
+- Block 203, the meter, needs PLENTICORE G2 from SW 02.12, G3 from
+  3.04.01 or MP G3 from 3.05.00. Older firmware reports none, and the
+  house consumption sensors are then the only view of the meter.
+- Beyond SunSpec the integration reads the house consumption split
+  into roof, battery and grid, and adds the battery as a device named
+  after its type, with the temperature and the energy counters block
+  802 leaves out. It can set the state of charge bounds and the power
+  limits, and on a **G3 from SW 03.05** hold a power limit against the
+  inverter's own fallback watchdog. See [Battery
+  control](Battery-Control#if-your-inverter-is-a-fronius-a-solaredge-an-sma-or-a-kostal).
+- **PIKO CI**: works, and gets the generic entities only. Kostal
+  documents its commercial line in a register map of its own, so the
+  profile above deliberately does not apply to it. It powers its
+  communication board down at night, which the integration recognises
+  since v0.28.0.
 
 ## Sungrow
 

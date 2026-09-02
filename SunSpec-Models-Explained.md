@@ -31,7 +31,7 @@ block when the device has it. Everything else you tick yourself.
 | Block | Name | Holds | Default |
 |---|---|---|---|
 | 101 / 102 / 103 | Inverter, single / split / three phase | AC power, current and voltage per phase, frequency, power factor, lifetime energy, DC current, voltage and power, temperatures, operating state, event flags. Integers with scale factors | ticked |
-| 111 / 112 / 113 | The same as floating point | Same points, different encoding. Some inverters let you choose, Fronius among them | **not ticked**. Tick them if your device is in float mode, or switch the device to *int + SF* |
+| 111 / 112 / 113 | The same as floating point | Same points, different encoding. Some inverters let you choose, Fronius among them; a Kostal serves both at once | ticked where the device has no integer twin, see below |
 | 160 | MPPT | Current, voltage, power and temperature per DC input. One group entry per string input | ticked |
 | 120 | Nameplate | Rated AC power, apparent power, current, lifetime energy rating | Read once for the plausibility filter. Not ticked |
 | 121 | Basic settings | The configured maximum power `WMax`, the voltage reference | Fallback for the plausibility filter. Not ticked |
@@ -59,7 +59,7 @@ lists the entities; Fronius, SolarEdge and SMA also add their own, see
 | Block | Name | Holds | Default |
 |---|---|---|---|
 | 201 / 202 / 203 / 204 | Meter, single phase / split phase / three phase wye / three phase delta | Power, current, voltage and power factor per phase, frequency, energy imported and exported | ticked |
-| 211 / 212 / 213 / 214 | The same as floating point | | not ticked |
+| 211 / 212 / 213 / 214 | The same as floating point | | ticked where the device has no integer twin |
 
 A meter connected to the inverter usually answers at its own unit ID
 on the same IP. Add it as a second config entry; [Vendor
@@ -128,11 +128,21 @@ value as an integer plus a *scale factor* point (`W_SF` for `W`): a
 reading of 4312 with scale factor -1 means 431.2. The float variants
 (111 to 113, 211 to 214) store IEEE floats and need no scale factors.
 
-The integration decodes both. The difference matters in two places:
-the float blocks are not ticked by default, and a device can only be
-in one mode at a time. Fronius calls the setting *SunSpec Model Type*
-and offers *int + SF* and *float*. Pick *int + SF* unless you have a
-reason not to; it is what most tools expect.
+The integration decodes both, and ticks whichever half a device
+actually serves. Where it serves both, the integer half wins and the
+float twin is left unticked, because the block id is part of an
+entity's unique id: ticking both would build a second sensor for every
+reading, same value, different number.
+
+Which halves a device has is not the same question for every brand.
+Fronius calls it *SunSpec Model Type* and offers *int + SF* or
+*float*, one at a time; pick *int + SF*, it is what most tools expect.
+A Kostal publishes 103 and 113 together and needs no choice made. If
+your device only has the float half, it is ticked for you.
+
+Both halves are in the model list in the options either way, so you
+can swap one for the other. Doing so is a new set of entity ids and
+starts the recorder history over.
 
 ## The definitions
 

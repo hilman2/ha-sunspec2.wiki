@@ -19,7 +19,7 @@ it went.
 has the entity table with the register behind each one. Read its
 section on the revert timer; the battery rates have one too.
 
-## If your inverter is a Fronius or a SolarEdge
+## If your inverter is a Fronius, a SolarEdge, an SMA or a Kostal
 
 Both get a native alternative to some of the recipes below, built from
 community register dumps and vendor manuals rather than confirmed on
@@ -43,8 +43,26 @@ mode* instead of block 124 at all, and it is switched on per inverter
 by SolarEdge support rather than always present. See
 [docs/solaredge.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/solaredge.md#steering-the-battery).
 
-Everyone else, **SMA's Sunny Boy Storage and Sunny Island included**,
-gets exactly the generic entities below.
+An **SMA Sunny Boy Storage, Sunny Island or Tripower Smart Energy**
+is steered through an external active power setpoint in SMA's own
+register set, not block 124: positive watts discharge, negative watts
+charge. The inverter has to be put into the *external setpoint*
+operating mode first, and the setpoint lapses on the inverter's own
+timeout, so it comes with a switch that writes it again. See
+[docs/sma.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/sma.md#steering-the-battery).
+
+A **Kostal PLENTICORE or PIKO IQ** has no block 124 at all. It gets a
+minimum and maximum state of charge and a charge and discharge power
+limit, which bound what the inverter does rather than drive it, and a
+DC power setpoint behind the export beta that drives it. On a **G3
+from SW 03.05** there is a second pair of limits with the inverter's
+own fallback watchdog behind them: a switch rewrites them every 20
+seconds, and if Home Assistant stops, the inverter takes the battery
+back on its own. That makes it the one control on this page that
+cannot be left behind by accident. See
+[docs/kostal.md](https://github.com/hilman2/ha-sunspec2/blob/main/docs/kostal.md#steering-the-battery).
+
+Everyone else gets exactly the generic entities below.
 
 ## What the controls can and cannot do
 

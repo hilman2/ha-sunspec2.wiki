@@ -26,6 +26,22 @@ Every block id the inverter answered to on the last walk of its model
 chain. **This is the field for "does my inverter have block N".** It is
 independent of what you ticked.
 
+## `vendor` and `raw_blocks`
+
+`vendor` is the profile that matched the manufacturer name in block 1,
+or `null` for a device the integration only knows generically. It reads
+`fronius`, `fronius_datamanager`, `solaredge`, `sma` or `kostal`.
+
+`raw_blocks` is what those profiles read outside the SunSpec chain,
+one entry per block with its decoded fields. A block the device did not
+answer is simply absent, which is how a SolarEdge without the battery
+registers and a Kostal without a battery look.
+
+Between them these two answer "why do I not have the entities the
+vendor page promised": a `null` vendor means no profile applied, and a
+missing block means the profile applied but the device did not serve
+those registers.
+
 ## `model_filters`
 
 Three lists that together explain why a block is or is not being read:
